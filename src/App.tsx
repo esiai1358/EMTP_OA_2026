@@ -23,6 +23,8 @@ import {
   Plus, 
   Trash2, 
   Edit3,
+  Monitor,
+  Shield,
   Check,
   Globe, 
   RefreshCw, 
@@ -36,8 +38,6 @@ import {
   Crop,
   Sliders,
   Settings,
-  Sun,
-  Moon,
   Eye,
   LogOut
 } from "lucide-react";
@@ -177,22 +177,6 @@ export default function App() {
   };
 
   const [textSize, setTextSize] = useState<"sm" | "base" | "lg" | "xl" | "2xl">("base");
-  const [theme, setTheme] = useState<"construction" | "dark">(() => {
-    try {
-      const saved = localStorage.getItem("omran-azarestan-theme");
-      return (saved === "dark" || saved === "construction") ? saved : "construction";
-    } catch {
-      return "construction";
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("omran-azarestan-theme", theme);
-    } catch (e) {
-      console.warn("localStorage is not accessible:", e);
-    }
-  }, [theme]);
 
   const textSizeClasses = {
     sm: "text-xs",
@@ -2279,132 +2263,7 @@ Interim Payment Certificates (IPCs) shall be compiled based on joint measurement
   };
 
   return (
-    <div className={`min-h-screen flex flex-col antialiased selection:bg-brand-accent selection:text-white transition-all duration-300 ${theme === "dark" ? "bg-slate-950 text-slate-100 dark-theme" : "bg-[#eff3f6] text-slate-800"}`} dir="rtl">
-      
-      {/* Dynamic styles override for shift-night dark mode */}
-      <style>{`
-        .dark-theme {
-          background-color: #0b0f19 !important;
-          color: #f1f5f9 !important;
-        }
-        .dark-theme header {
-          background-color: #0b0f19 !important;
-          border-bottom-color: #1e2937 !important;
-        }
-        .dark-theme header .bg-brand-accent {
-          background-color: #2563eb !important;
-        }
-        .dark-theme section.bg-slate-800 {
-          background-color: #0d1321 !important;
-          border-bottom-color: #1e2937 !important;
-        }
-        .dark-theme .bg-white {
-          background-color: #111827 !important;
-          border-color: #1f2937 !important;
-          color: #f1f5f9 !important;
-        }
-        .dark-theme .bg-slate-50,
-        .dark-theme .bg-slate-100/50,
-        .dark-theme .bg-slate-100/30,
-        .dark-theme .bg-slate-100 {
-          background-color: #0b0f19 !important;
-          border-color: #1f2937 !important;
-        }
-        .dark-theme .bg-brand-light {
-          background-color: #1e1b4b !important;
-          color: #a5b4fc !important;
-        }
-        .dark-theme .hover\\:bg-white:hover {
-          background-color: #111827 !important;
-        }
-        .dark-theme .hover\\:bg-slate-50:hover {
-          background-color: #111827 !important;
-        }
-        .dark-theme .hover\\:bg-slate-100:hover {
-          background-color: #0b0f19 !important;
-        }
-        .dark-theme .text-slate-800,
-        .dark-theme .text-slate-900,
-        .dark-theme .text-slate-700,
-        .dark-theme .text-gray-900,
-        .dark-theme .text-indigo-950,
-        .dark-theme .text-slate-850 {
-          color: #f8fafc !important;
-        }
-        .dark-theme .text-slate-500,
-        .dark-theme .text-slate-600,
-        .dark-theme .text-slate-400,
-        .dark-theme .text-gray-600,
-        .dark-theme .text-indigo-900 {
-          color: #cbd5e1 !important;
-        }
-        .dark-theme .text-slate-300 {
-          color: #94a3b8 !important;
-        }
-        .dark-theme .border-slate-100,
-        .dark-theme .border-slate-200,
-        .dark-theme .border-slate-300 {
-          border-color: #1f2937 !important;
-        }
-        .dark-theme input,
-        .dark-theme textarea,
-        .dark-theme select {
-          background-color: #0b0f19 !important;
-          color: #f8fafc !important;
-          border-color: #1f2937 !important;
-        }
-        .dark-theme input:focus,
-        .dark-theme textarea:focus,
-        .dark-theme select:focus {
-          background-color: #111827 !important;
-          border-color: #6366f1 !important;
-        }
-        .dark-theme .bg-indigo-50,
-        .dark-theme .bg-indigo-50\\/20,
-        .dark-theme .bg-indigo-600\\/30 {
-          background-color: #1e1b4b !important;
-          border-color: #312e81 !important;
-        }
-        .dark-theme .text-indigo-700,
-        .dark-theme .text-indigo-600 {
-          color: #a5b4fc !important;
-        }
-        .dark-theme .bg-emerald-50\\/20,
-        .dark-theme .bg-emerald-50 {
-          background-color: #064e3b !important;
-          border-color: #065f46 !important;
-        }
-        .dark-theme .text-emerald-600 {
-          color: #34d399 !important;
-        }
-        .dark-theme .bg-amber-50,
-        .dark-theme .bg-amber-50\\/50 {
-          background-color: #78350f !important;
-          border-color: #92400e !important;
-          color: #fef3c7 !important;
-        }
-        .dark-theme .text-amber-800 {
-          color: #fef3c7 !important;
-        }
-        .dark-theme .divide-y > :not([hidden]) ~ :not([hidden]) {
-          border-color: #1f2937 !important;
-        }
-        .dark-theme .bg-slate-200 {
-          background-color: #111827 !important;
-          border-color: #1f2937 !important;
-        }
-        @keyframes spin-slow {
-          from {
-            transform: rotate(0deg);
-          }
-          to {
-            transform: rotate(360deg);
-          }
-        }
-        .animate-spin-slow {
-          animation: spin-slow 10s linear infinite;
-        }
-      `}</style>
+    <div className="min-h-screen flex flex-col antialiased selection:bg-brand-accent selection:text-white bg-[#eff3f6] text-slate-800" dir="rtl">
       
       {!currentUser ? (
         <div className="min-h-[85vh] bg-slate-900 flex items-center justify-center p-4 font-sans text-right w-full flex-grow" dir="rtl" id="ad-login-portal">
@@ -2520,55 +2379,76 @@ Interim Payment Certificates (IPCs) shall be compiled based on joint measurement
               </div>
             </div>
 
-            {/* AD Integration Simulation Controls */}
-            <div className="flex flex-wrap items-center gap-3 bg-black/20 px-4 py-2 rounded-lg border border-white/10 shadow-lg justify-between sm:justify-start">
-              <div className="flex items-center gap-2 text-right">
-                <div className="h-8 w-8 bg-brand-accent/20 rounded-full flex items-center justify-center border border-brand-accent/30 text-brand-accent">
-                  {currentUser?.role === 'Admin' ? <ShieldAlert className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
+            {/* Active Directory Corporate Session Card */}
+            <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3 bg-black/35 px-4 py-3 rounded-xl border border-white/10 shadow-xl backdrop-blur-md">
+              
+              {/* Active User Information */}
+              <div className="flex items-center gap-3">
+                <div className="relative">
+                  <div className="h-10 w-10 bg-blue-500/10 rounded-lg flex items-center justify-center border border-blue-400/20 text-blue-300">
+                    {currentUser?.role === 'Admin' ? (
+                      <ShieldAlert className="h-5 w-5 text-amber-400 animate-pulse" />
+                    ) : (
+                      <UserCheck className="h-5 w-5 text-emerald-400" />
+                    )}
+                  </div>
+                  {/* Active Directory Green Pulse Status */}
+                  <span className="absolute -bottom-1 -left-1 flex h-3 w-3">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 border border-slate-900"></span>
+                  </span>
                 </div>
-                <div>
-                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                    {currentUser?.name}
-                    <span className="text-[10px] font-mono bg-indigo-505 bg-slate-700 text-slate-300 px-1.5 py-0.1 rounded text-left">
-                      ({currentUser?.role})
+
+                <div className="flex flex-col text-right">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-extrabold text-white tracking-tight">
+                      {currentUser?.name}
+                    </span>
+                    <span className={`text-[9px] px-1.5 py-0.5 rounded-md font-extrabold tracking-wider ${
+                      currentUser?.role === 'Admin' 
+                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' 
+                        : currentUser?.role === 'Translator'
+                        ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+                        : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                    }`}>
+                      {currentUser?.role === 'Admin' ? 'مدیر سیستم (Admin)' : currentUser?.role === 'Translator' ? 'مترجم رسمی (Translator)' : 'کاربر سازمانی'}
                     </span>
                   </div>
-                  <div className="text-[10px] text-slate-400 font-mono">{currentUser?.department}</div>
+                  <div className="flex items-center gap-x-2 mt-0.5 text-[10px] text-slate-300 font-medium">
+                    <span className="bg-slate-800 px-1.5 py-0.5 rounded text-slate-400 font-mono" dir="ltr">
+                      @{currentUser?.username}
+                    </span>
+                    <span className="text-slate-500">|</span>
+                    <span className="text-slate-300">{currentUser?.department}</span>
+                  </div>
                 </div>
               </div>
 
-              {/* Theme Switcher Toggle */}
-              <div className="border-r border-white/10 h-8 pr-2 flex flex-col justify-center">
-                <label className="text-[9px] text-white/50 font-medium pb-1">پوسته دید کارگاه:</label>
-                <button
-                  onClick={() => setTheme(theme === "construction" ? "dark" : "construction")}
-                  className="flex items-center gap-1.5 px-2 py-1 rounded bg-black/30 hover:bg-black/50 transition-colors border border-white/10 text-[10px] font-bold text-white focus:outline-none cursor-pointer"
-                  title={theme === "construction" ? "تغییر به حالت شیفت شب (تاریک)" : "تغییر به حالت روز کارگاهی (روشن)"}
-                >
-                  {theme === "construction" ? (
-                    <>
-                      <Moon className="h-3.5 w-3.5 text-cyan-400" />
-                      <span>شیفت شب</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sun className="h-3.5 w-3.5 text-amber-400 animate-spin-slow" />
-                      <span>روز کارگاهی</span>
-                    </>
-                  )}
-                </button>
+              {/* Computer details indicator */}
+              <div className="flex flex-col border-r border-white/10 pr-3 text-right">
+                <div className="flex items-center gap-1.5 text-slate-300 text-[10px] font-medium">
+                  <Monitor className="h-3.5 w-3.5 text-blue-400" />
+                  <span>رایانه متصل:</span>
+                  <span className="font-mono font-bold text-emerald-400 bg-emerald-950/40 px-1.5 py-0.5 rounded border border-emerald-800/30" dir="ltr">
+                    {currentUser ? `OA-${currentUser.username.split('.')[0].toUpperCase()}-WS${currentUser.username.length % 10 + 1}` : 'N/A'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 text-slate-400 text-[10px] font-medium mt-1">
+                  <Shield className="h-3.5 w-3.5 text-sky-400" />
+                  <span>دامنه‌ کارگاهی:</span>
+                  <span className="font-mono text-slate-300 text-left" dir="ltr">azarestan-co.com</span>
+                </div>
               </div>
 
-              {/* Active Directory Corporate Logout */}
-              <div className="border-r border-white/10 h-8 pr-2 flex flex-col justify-center">
-                <label className="text-[9px] text-white/50 font-medium pb-1">اقدام امنیتی:</label>
+              {/* Active Directory Corporate Logout Button */}
+              <div className="border-r border-white/10 pr-3 flex items-center h-full min-h-[36px]">
                 <button
                   onClick={handleAdLogout}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-rose-600/30 hover:bg-rose-600/50 hover:text-white text-rose-300 transition-colors border border-rose-500/30 text-[10px] font-extrabold focus:outline-none cursor-pointer"
-                  title="خروج از حساب کاربری اکتیودایرکتوری"
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg bg-red-600/25 hover:bg-red-600/45 hover:text-white text-red-300 hover:shadow-red-900/40 hover:shadow-md transition-all border border-red-500/30 hover:border-red-500/50 text-xs font-black cursor-pointer transform active:scale-95"
+                  title="خروج امن و بستن توکن اکتیودایرکتوری"
                 >
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span>خروج سازمانی</span>
+                  <LogOut className="h-4 w-4 text-red-400" />
+                  <span>خروج سازمانی (Sign Out)</span>
                 </button>
               </div>
             </div>
