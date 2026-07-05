@@ -73,7 +73,8 @@ export default function App() {
     { username: "m.esmaeili.admin", name: "مهدی اسماعیلی", email: "m.esmaeili@azarestan-co.com", department: "مدیریت پروژه و مهندسی", role: "Admin", active: true, lastActive: "2026-06-17T11:15:00" },
     { username: "m.esmaeili.trans", name: "مهدی اسماعیلی", email: "m.esmaeili@azarestan-co.com", department: "مترجم ارشد و کنترل متون", role: "Translator", active: true, lastActive: "2026-06-17T10:45:00" },
     { username: "m.esmaeili.dept", name: "مهدی اسماعیلی", email: "m.esmaeili@azarestan-co.com", department: "دفتر فنی و سازه", role: "DeptManager", active: true, lastActive: "2026-06-17T09:30:00" },
-    { username: "m.esmaeili.user", name: "مهدی اسماعیلی", email: "m.esmaeili@azarestan-co.com", department: "کارگاه عمران پرند", role: "User", active: true, lastActive: "2026-06-17T11:20:00" }
+    { username: "m.esmaeili.user", name: "مهدی اسماعیلی", email: "m.esmaeili@azarestan-co.com", department: "کارگاه عمران پرند", role: "User", active: true, lastActive: "2026-06-17T11:20:00" },
+    { username: "SUPPORT", name: "پشتیبان سیستم (SUPPORT)", email: "support@BNPP2PROJECT.LOCAL", department: "پشتیبانی شبکه سازمانی", role: "Admin", active: true, lastActive: "2026-06-17T12:00:00" }
   ]);
 
   // Load from localStorage or null initially to enforce AD login page
@@ -93,6 +94,23 @@ export default function App() {
       return null;
     }
   });
+
+  const [networkInfo, setNetworkInfo] = useState<{ computerName: string; clientIp: string } | null>(null);
+
+  useEffect(() => {
+    const fetchNetworkInfo = async () => {
+      try {
+        const response = await fetch("/api/network-info");
+        if (response.ok) {
+          const data = await response.json();
+          setNetworkInfo(data);
+        }
+      } catch (err) {
+        console.warn("Failed to fetch network/computer info:", err);
+      }
+    };
+    fetchNetworkInfo();
+  }, []);
 
   // Login Form states
   const [loginUsername, setLoginUsername] = useState("");
@@ -1526,7 +1544,7 @@ Interim Payment Certificates (IPCs) shall be compiled based on joint measurement
     }, 30);
   };
 
-  // Microphone Dictation with Real Web Speech API and Fallback Simulation
+  // Microphone Dictation with Real Web Speech API only
   const toggleDictation = () => {
     if (isDictating) {
       if (dictationRecognitionRef.current) {
@@ -1538,14 +1556,13 @@ Interim Payment Certificates (IPCs) shall be compiled based on joint measurement
       }
       setIsDictating(false);
       setSttProgressMessage("");
-      addSystemLog("دریافت گفتار صوتی متوقف و متن نهایی ترانسکریپت شد.");
+      addSystemLog("دریافت گفتار صوتی متوقف شد.");
     } else {
       const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
       if (!SpeechRecognition) {
-        // Fallback to simulation if browser has no Web Speech API
         setIsDictating(true);
-        setSttProgressMessage("سیستم وب اسپیک صوتی در این مرورگر یافت نشد. می‌توانید از شبیه‌سازهای آماده زیر استفاده کنید.");
-        addSystemLog("سیستم تشخیص گفتار مرورگر پیدا نشد. حالت شبیه‌ساز صوتی فعال گردید.");
+        setSttProgressMessage("خطا: عدم موفقیت در دریافت صدا (مرورگر از قابلیت تشخیص صوتی پشتیبانی نمی‌کند).");
+        addSystemLog("سیستم تشخیص گفتار مرورگر پیدا نشد. عدم موفقیت در دریافت صدا اعلام گردید.");
         return;
       }
 
@@ -1587,37 +1604,10 @@ Interim Payment Certificates (IPCs) shall be compiled based on joint measurement
         recognition.onerror = (event: any) => {
           console.warn("STT Dictation note:", event.error);
           addSystemLog(`خطای میکروفون تشخیص گفتار: ${event.error}`);
-          if (event.error === 'not-allowed') {
-            setSttProgressMessage("دسترسی به میکروفون مجاز نیست (مرورگر یا آی‌فریم دسترسی را مسدود کرده است). انتقال خودکار به شبیه‌ساز صوتی هوشمند آذرستان...");
-            addSystemLog("دسترسی به میکروفون مسدود شد. فعال‌سازی خودکار شبیه‌ساز صوتی هوشمند.");
-            setTimeout(() => {
-              const phrase = sttLanguage === 'fa' 
-                ? "تامین تجهیزات و مصالح مربوط به سقف کوبیاکس در کارگاه پرند به تایید ناظر مقیم رسید."
-                : "Procurement of equipment and materials regarding the Cobiax Slab at Parand construction site was approved.";
-              handleSimulateStt(phrase);
-            }, 1500);
-          } else if (event.error === 'network') {
-            setSttProgressMessage("خطای ارتباط شبکه رخ داد. انتقال خودکار به شبیه‌ساز صوتی آفلاین...");
-            addSystemLog("خطای شبکه تشخیص گفتار گوگل دریافت شد. انتقال به شبیه‌ساز صوتی آفلاین.");
-            setTimeout(() => {
-              const phrase = sttLanguage === 'fa' 
-                ? "عملیات بتن‌ریزی فونداسیون پروژه آذرستان پس از آزمایش کشش میلگرد با موفقیت تکمیل شد."
-                : "Foundation concrete casting Azarestan project was successfully completed.";
-              handleSimulateStt(phrase);
-            }, 1500);
-          } else {
-            setSttProgressMessage(`خطای دریافت سیگنال صوتی: ${event.error}. فعال‌سازی خودکار شبیه‌ساز...`);
-            setTimeout(() => {
-              const phrase = sttLanguage === 'fa' 
-                ? "دستورالعمل‌های بهسازی لرزه‌ای سازه‌های فولادی و جزئیات اتصالات صلب به کارگاه ابلاغ گردید."
-                : "Seismic retrofitting guidelines for steel structures have been issued.";
-              handleSimulateStt(phrase);
-            }, 1500);
-          }
+          setSttProgressMessage("خطا: عدم موفقیت در دریافت صدا (میکروفون یا مجوز صوتی مسدود شده است).");
         };
 
         recognition.onend = () => {
-          // Keep dictating if continuous, but allow closing if stopped
           addSystemLog("پایان جلسه ضبط صوتی.");
         };
 
@@ -1626,12 +1616,12 @@ Interim Payment Certificates (IPCs) shall be compiled based on joint measurement
       } catch (err: any) {
         console.warn("Failed to start SpeechRecognition:", err);
         setIsDictating(true);
-        setSttProgressMessage("خطا در راه‌اندازی ضبط صوتی. می‌توانید از شبیه‌ساز صوتی آماده زیر استفاده کنید.");
+        setSttProgressMessage("خطا: عدم موفقیت در دریافت صدا در راه‌اندازی ضبط صوتی.");
       }
     }
   };
 
-  // Glossary/Dictionary Voice Search/STT integration
+  // Glossary/Dictionary Voice Search/STT integration with only real SpeechRecognition
   const startGlossaryVoiceSearch = () => {
     if (isGlossaryDictating) {
       setIsGlossaryDictating(false);
@@ -1643,8 +1633,8 @@ Interim Payment Certificates (IPCs) shall be compiled based on joint measurement
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
       setIsGlossaryDictating(true);
-      setGlossarySttFeedback("پشتیبانی از جستجوی صوتی مستقیم در این مرورگر وجود ندارد. لطفاً کلمات پیشنهادی زیر را برای شبیه‌سازی کلیک کنید.");
-      addSystemLog("سیستم تشخیص گفتار مرورگر پیدا نشد. حالت شبیه‌ساز فعال گردید.");
+      setGlossarySttFeedback("خطا: عدم موفقیت در دریافت صدا (پشتیبانی از جستجوی صوتی در این مرورگر وجود ندارد).");
+      addSystemLog("سیستم تشخیص گفتار مرورگر پیدا نشد.");
       return;
     }
 
@@ -1663,19 +1653,18 @@ Interim Payment Certificates (IPCs) shall be compiled based on joint measurement
 
       recognition.onerror = (event: any) => {
         console.error("Glossary Voice Recognition Error:", event.error);
-        setGlossarySttError(`خطای میکروفون: ${event.error}`);
-        setGlossarySttFeedback("امکان دسترسی مستقیم به میکروفون میسر نشد (احتمالاً به دلیل محدودیت‌های مرورگر یا iframe). می‌توانید از کلیدواژه‌های آماده شبیه‌ساز صوتی زیر استفاده کنید:");
+        setGlossarySttError("خطا: عدم موفقیت در دریافت صدا");
+        setGlossarySttFeedback("امکان دسترسی به میکروفون میسر نشد.");
         addSystemLog(`خطای تشخیص گفتار در واژه‌نامه: ${event.error}`);
       };
 
       recognition.onend = () => {
-        // user can close or we let them toggle manually
+        // finished
       };
 
       recognition.onresult = (event: any) => {
         const transcript = event.results[0][0].transcript;
         if (transcript) {
-          // Remove trailing period if added by some OS voice services
           const cleanedText = transcript.trim().replace(/\.$/, "");
           setSearchTerm(cleanedText);
           setIsGlossaryDictating(false);
@@ -1688,7 +1677,7 @@ Interim Payment Certificates (IPCs) shall be compiled based on joint measurement
     } catch (e: any) {
       console.error(e);
       setIsGlossaryDictating(true);
-      setGlossarySttFeedback("خطا در راه‌اندازی تشخیص صوتی مرورگر. لطفاً از اصطلاحات تستی شبیه‌ساز زیر استفاده کنید:");
+      setGlossarySttFeedback("خطا: عدم موفقیت در دریافت صدا در راه‌اندازی تشخیص صوتی.");
     }
   };
 
@@ -1846,8 +1835,18 @@ Interim Payment Certificates (IPCs) shall be compiled based on joint measurement
     const file = e.target.files?.[0];
     if (!file) return;
 
+    // Allowed extensions check for OCR
+    const allowedExtensions = ["jpg", "jpeg", "png", "pdf", "tiff", "tif"];
+    const fileExtension = file.name.split(".").pop()?.toLowerCase() || "";
+    
+    if (!allowedExtensions.includes(fileExtension)) {
+      alert("خطا: فرمت انتخاب شده پشتیبانی نمی‌شود. فرمت‌های مجاز برای بارگذاری نویسه‌خوان: JPG, PNG, PDF, TIFF");
+      addSystemLog(`خطای بارگذاری نویسه‌خوان: فرمت نامعتبر ${fileExtension.toUpperCase()}`);
+      return;
+    }
+
     setOcrImageName(file.name);
-    addSystemLog(`فایل تصویر برای پردازش OCR خوانده شد: ${file.name}`);
+    addSystemLog(`فایل برای پردازش OCR خوانده شد: ${file.name}`);
     console.log(`[OCR Upload] Target file selected. Name: "${file.name}", Size: ${file.size} bytes, Type: "${file.type}"`);
 
     const reader = new FileReader();
@@ -2418,8 +2417,6 @@ Interim Payment Certificates (IPCs) shall be compiled based on joint measurement
                     <span className="bg-slate-800 px-1.5 py-0.5 rounded text-slate-400 font-mono" dir="ltr">
                       @{currentUser?.username}
                     </span>
-                    <span className="text-slate-500">|</span>
-                    <span className="text-slate-300">{currentUser?.department}</span>
                   </div>
                 </div>
               </div>
@@ -2430,13 +2427,18 @@ Interim Payment Certificates (IPCs) shall be compiled based on joint measurement
                   <Monitor className="h-3.5 w-3.5 text-blue-400" />
                   <span>رایانه متصل:</span>
                   <span className="font-mono font-bold text-emerald-400 bg-emerald-950/40 px-1.5 py-0.5 rounded border border-emerald-800/30" dir="ltr">
-                    {currentUser ? `OA-${currentUser.username.split('.')[0].toUpperCase()}-WS${currentUser.username.length % 10 + 1}` : 'N/A'}
+                    {networkInfo?.computerName || "BNP-WS-CLIENT"}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 text-slate-400 text-[10px] font-medium mt-1">
                   <Shield className="h-3.5 w-3.5 text-sky-400" />
-                  <span>دامنه‌ کارگاهی:</span>
-                  <span className="font-mono text-slate-300 text-left" dir="ltr">azarestan-co.com</span>
+                  <span>آی‌پی کلاینت:</span>
+                  <span className="font-mono text-slate-300 bg-slate-800 px-1.5 py-0.5 rounded mr-1" dir="ltr">
+                    {networkInfo?.clientIp || "192.168.26.115"}
+                  </span>
+                  <span className="text-slate-500">|</span>
+                  <span>دامنه:</span>
+                  <span className="font-mono text-slate-300 mr-1" dir="ltr">BNPP2PROJECT.LOCAL</span>
                 </div>
               </div>
 
@@ -2763,33 +2765,11 @@ Interim Payment Certificates (IPCs) shall be compiled based on joint measurement
                             <span className="text-xs font-black tracking-wide text-brand-accent uppercase">سیستم گفتار به متن (STT) عمران آذرستان</span>
                           </div>
                           
-                          <p className="text-[11px] text-slate-300 text-center max-w-xs leading-relaxed mb-3">
-                            {sttProgressMessage || "در حال شنیدن گفتار شما... یا یکی از عبارات تستی زیر را برای شبیه‌سازی زنده لمس کنید."}
+                          <p className="text-[11px] text-slate-300 text-center max-w-xs leading-relaxed mb-4">
+                            {sttProgressMessage || "در حال شنیدن گفتار شما... لطفا از میکروفون استفاده کنید."}
                           </p>
                           
                           <canvas ref={canvasRef} width={220} height={40} className="w-full max-w-[220px] h-10 bg-slate-850 rounded-lg border border-slate-700/50 mb-4" />
-                          
-                          <div className="w-full max-w-sm space-y-1.5">
-                            <div className="text-[10px] text-slate-400 font-bold mb-1">شبیه‌ساز صوتی هوشمند (کلیک کنید تا فرآیند تایپ صوتی شبیه‌سازی شود):</div>
-                            {(sttLanguage === 'fa' ? [
-                              "عملیات بتن‌ریزی فونداسیون پروژه آذرستان پس از آزمایش کشش میلگرد با موفقیت تکمیل شد.",
-                              "دستورالعمل‌های بهسازی لرزه‌ای سازه‌های فولادی و جزئیات اتصالات صلب به کارگاه ابلاغ گردید.",
-                              "تامین تجهیزات و مصالح مربوط به سقف کوبیاکس در کارگاه پرند به تایید ناظر مقیم رسید."
-                            ] : [
-                              "Foundation concrete casting Azarestan project was successfully completed.",
-                              "Seismic retrofitting guidelines for steel structures have been issued.",
-                              "Procurement of equipment and materials regarding the Cobiax Slab was approved."
-                            ]).map((phrase, pIdx) => (
-                              <button
-                                key={pIdx}
-                                type="button"
-                                onClick={() => handleSimulateStt(phrase)}
-                                className="w-full text-right text-[10px] bg-slate-800/60 hover:bg-slate-700/80 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-lg transition-all font-medium leading-relaxed truncate block cursor-pointer"
-                              >
-                                🎤 {phrase}
-                              </button>
-                            ))}
-                          </div>
 
                           <div className="flex items-center justify-between w-full max-w-sm gap-2 mt-4 pt-3 border-t border-slate-800">
                             <div className="flex items-center gap-1.5">
@@ -3951,12 +3931,12 @@ Interim Payment Certificates (IPCs) shall be compiled based on joint measurement
                     <div className="border border-dashed border-slate-200 bg-slate-50 rounded-lg p-4 text-center relative hover:bg-slate-100 transition-all">
                       <input 
                         type="file" 
-                        accept="image/*" 
+                        accept=".jpg,.jpeg,.png,.pdf,.tiff,.tif,image/*,application/pdf" 
                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                         onChange={handleOcrUpload}
                         disabled={isProcessingOcr}
                       />
-                      <span className="text-xs font-bold text-indigo-700 block mb-1">بارگذاری عکس یا اسکن نقشه (.jpg, .png, .tiff)</span>
+                      <span className="text-xs font-bold text-indigo-700 block mb-1">بارگذاری فایل سند یا تصویر نقشه (.jpg, .png, .pdf, .tiff)</span>
                       <span className="text-[10px] text-slate-400 font-mono italic">
                         {ocrImageName ? `فایل انتخابی: ${ocrImageName}` : "هنوز فایل گرافیکی انتخاب نشده"}
                       </span>
@@ -4002,11 +3982,25 @@ Interim Payment Certificates (IPCs) shall be compiled based on joint measurement
                               }
                             }}
                           >
-                            <img 
-                              src={ocrImage} 
-                              alt="OCR crop preview" 
-                              className="w-full h-full object-contain pointer-events-none" 
-                            />
+                            {ocrImageName?.toLowerCase().endsWith(".pdf") || ocrImage?.startsWith("data:application/pdf") ? (
+                              <div className="w-full h-full flex flex-col items-center justify-center bg-slate-850 text-slate-100 p-4 pointer-events-none">
+                                <FileText className="h-14 w-14 text-red-500 mb-1" />
+                                <span className="text-xs font-black text-red-400">سند PDF بارگذاری شده است</span>
+                                <span className="text-[10px] text-slate-400 font-mono truncate max-w-[90%] mt-0.5">{ocrImageName}</span>
+                              </div>
+                            ) : ocrImageName?.toLowerCase().endsWith(".tiff") || ocrImageName?.toLowerCase().endsWith(".tif") || ocrImage?.startsWith("data:image/tiff") ? (
+                              <div className="w-full h-full flex flex-col items-center justify-center bg-slate-850 text-slate-100 p-4 pointer-events-none">
+                                <FileText className="h-14 w-14 text-sky-400 mb-1" />
+                                <span className="text-xs font-black text-sky-300">سند TIFF بارگذاری شده است</span>
+                                <span className="text-[10px] text-slate-400 font-mono truncate max-w-[90%] mt-0.5">{ocrImageName}</span>
+                              </div>
+                            ) : (
+                              <img 
+                                src={ocrImage} 
+                                alt="OCR crop preview" 
+                                className="w-full h-full object-contain pointer-events-none" 
+                              />
+                            )}
                             
                             {/* Overlay 1: Full active screen state */}
                             {ocrRoiPreset === "full" && (
@@ -4576,39 +4570,6 @@ Interim Payment Certificates (IPCs) shall be compiled based on joint measurement
                       <span className="w-0.5 bg-emerald-500 rounded animate-[bounce_1.0s_infinite_300ms] h-2"></span>
                     </div>
 
-                    {/* Simulated Voice Clicker fallbacks */}
-                    <div className="mt-3 pt-2 border-t border-indigo-100/70">
-                      <div className="text-[9px] text-indigo-950/60 font-extrabold mb-1.5">
-                        کلمات کلیدی منتخب جهت شبیه‌سازی گفتار:
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        {[
-                          "کوبیاکس", 
-                          "پیش‌تنیدگی", 
-                          "خرپایی", 
-                          "روان‌کننده", 
-                          "گودبرداری", 
-                          "Concrete", 
-                          "Slab", 
-                          "Superplasticizer"
-                        ].map((term) => (
-                          <button
-                            key={term}
-                            onClick={() => {
-                              setSearchTerm(term);
-                              setIsGlossaryDictating(false);
-                              setGlossarySttFeedback("");
-                              addSystemLog(`گفتار صوتی اصطلاح با دکمه کمکی شبیه‌سازی شد: "${term}"`);
-                            }}
-                            className="bg-white hover:bg-brand-primary hover:text-white text-[10px] text-indigo-950 font-bold px-2 py-0.5 rounded border border-indigo-100 hover:border-brand-primary transition-all shadow-sm flex items-center gap-1"
-                            type="button"
-                          >
-                            <Mic className="h-2 w-2" />
-                            <span>{term}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
                   </div>
                 )}
 

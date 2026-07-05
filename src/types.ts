@@ -8,6 +8,8 @@ export interface ADUser {
   role: Role;
   active: boolean;
   lastActive: string;
+  allowedIp?: string;
+  canDefineWords?: boolean;
 }
 
 export type TranslationEngineType = 'NLLB-200' | 'MarianMT' | 'LibreTranslate' | 'SeamlessM4T' | 'OpenAI' | 'DeepL' | 'Azure' | 'GoogleCloud';

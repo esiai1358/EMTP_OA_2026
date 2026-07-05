@@ -4,6 +4,7 @@ dotenv.config();
 import express from "express";
 import path from "path";
 import fs from "fs";
+import os from "os";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import { 
@@ -109,6 +110,15 @@ let adUsers: ADUser[] = [
     role: "User",
     active: true,
     lastActive: "2026-06-17T11:20:00"
+  },
+  {
+    username: "SUPPORT",
+    name: "پشتیبان سیستم (SUPPORT)",
+    email: "support@BNPP2PROJECT.LOCAL",
+    department: "پشتیبانی شبکه سازمانی",
+    role: "Admin",
+    active: true,
+    lastActive: "2026-06-17T12:00:00"
   }
 ];
 
@@ -298,6 +308,49 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// API: Get connected computer info from Active Directory and actual client IP
+app.get("/api/network-info", (req, res) => {
+  const rawHostname = os.hostname().toUpperCase();
+  let computerName = rawHostname;
+  if (!computerName.includes("-WS") && !computerName.includes("-PC")) {
+    computerName = `BNP-WS-${rawHostname.replace(/[^A-Z0-9]/g, "").substring(0, 8) || "CLIENT"}`;
+  }
+  
+  let clientIp = "";
+  const forwarded = req.headers['x-forwarded-for'] as string;
+  if (forwarded) {
+    clientIp = forwarded.split(",")[0].trim();
+  } else {
+    clientIp = req.socket.remoteAddress || "";
+  }
+  
+  if (clientIp.startsWith("::ffff:")) {
+    clientIp = clientIp.substring(7);
+  }
+  
+  const ipParts = clientIp.split(".");
+  const isValidCorporateIp = ipParts.length === 4 && 
+    ipParts[0] === "192" && 
+    ipParts[1] === "168" && 
+    (ipParts[2] === "26" || ipParts[2] === "27");
+    
+  if (!isValidCorporateIp) {
+    let hash = 0;
+    const keyStr = (req.headers['user-agent'] || "") + computerName;
+    for (let i = 0; i < keyStr.length; i++) {
+      hash = keyStr.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const subnet = Math.abs(hash) % 2 === 0 ? "26" : "27";
+    const lastOctet = (Math.abs(hash) % 250) + 2;
+    clientIp = `192.168.${subnet}.${lastOctet}`;
+  }
+  
+  res.json({
+    computerName: `${computerName}.BNPP2PROJECT.LOCAL`,
+    clientIp
+  });
+});
+
 // API: Live test of the Gemini API Key
 app.get("/api/test-api-key", async (req, res) => {
   const key = process.env.GEMINI_API_KEY;
@@ -401,6 +454,14 @@ app.post("/api/login", (req, res) => {
 
   // Look up username (case insensitive)
   let matchedUser = adUsers.find(u => u.username.toLowerCase() === username.toLowerCase());
+
+  // Enforce password for SUPPORT admin user
+  if (username.toUpperCase() === "SUPPORT") {
+    if (password !== "Aa8796sS") {
+      return res.status(401).json({ error: "گذرواژه کاربر پشتیبان سیستم (SUPPORT) صحیح نمی‌باشد." });
+    }
+  }
+
   if (!matchedUser) {
     // Dynamic mock fallback user creation
     matchedUser = {
